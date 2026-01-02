@@ -17,6 +17,7 @@ public abstract class ActorFactoryBase : IDisposable
     protected IAnalogOutputFactory AnalogOutputFactory;
     protected IAnalogInputFactory AnalogInputFactory;
     protected IDialogFactory DialogFactory;
+    protected IEventManager EventManager;
     protected IBinaryActuatorFactory BinaryActuatorFactory;
     protected IVisionFactory VisionFactory;
     protected IVariableManager VariableManager;
@@ -82,7 +83,9 @@ public abstract class ActorFactoryBase : IDisposable
                 deviceMonitor
             );
         ActorRegistry = config.ActorRegistry ?? new ActorRegistry();
-        VariableManager = config.VariableManager ?? new VariableManager(Database, ActorRegistry);
+        VariableManager =
+            config.VariableManager
+            ?? new VariableManager(Database, ActorRegistry, SystemConfigurations, DeviceManager);
         DigitalInputFactory =
             config.DigitalInputFactory
             ?? new DigitalInputFactory(
@@ -105,17 +108,19 @@ public abstract class ActorFactoryBase : IDisposable
         AnalogOutputFactory =
             config.AnalogOutputFactory
             ?? new AnalogOutputFactory(SystemConfigurations, DeviceManager, deviceMonitor);
-        DialogFactory = config.DialogFactory ?? new DialogFactory(new DialogContextFactory(), null);
+        EventManager = new EventManager(Database);
+        DialogFactory =
+            config.DialogFactory
+            ?? new DialogFactory(new DialogContextFactory(), EventManager, null);
         InitializeSequenceFactory =
             config.InitializeSequenceFactory ?? new InitializeSequenceFactory(SystemConfigurations);
         BinaryActuatorFactory =
             config.BinaryActuatorFactory
             ?? new BinaryActuatorFactory(SystemConfigurations, TimeManager, ScenarioFlowTester);
-        VisionFactory =
-            config.VisionFactory
-            ?? new VisionFactory(SystemConfigurations, DeviceManager, TimeManager);
+        VisionFactory = config.VisionFactory ?? new VisionFactory(DeviceManager, TimeManager);
         SystemPropertiesDataSource =
-            config.SystemPropertiesDataSource ?? new SystemPropertiesDataSource();
+            config.SystemPropertiesDataSource
+            ?? new SystemPropertiesDataSource(SystemConfigurations);
         ActorFactory =
             config.ActorFactory
             ?? new ActorFactory(
@@ -130,6 +135,7 @@ public abstract class ActorFactoryBase : IDisposable
                 BinaryActuatorFactory,
                 VisionFactory,
                 VariableManager,
+                EventManager,
                 TimeManager,
                 ScenarioFlowTester,
                 SystemPropertiesDataSource,
